@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#07090d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Titaniumbolt 26 - Kasir Cepat POS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    html { font-size: 17px; -webkit-tap-highlight-color: transparent; }
+    * { font-family: 'Inter', system-ui, -apple-system, sans-serif; box-sizing: border-box; }
+    body { overflow-x: hidden; }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+    .font-racing { font-family: 'Orbitron', sans-serif; letter-spacing: 0.04em; }
+
+    /* Tema Carbon Fiber + Electric Cyan & Chrome Silver */
+    body.carbon-bg {
+      background-color: #07090d;
+      background-image:
+        linear-gradient(27deg, #11161f 5px, transparent 5px),
+        linear-gradient(207deg, #11161f 5px, transparent 5px),
+        linear-gradient(27deg, #171e2b 5px, transparent 5px),
+        linear-gradient(207deg, #171e2b 5px, transparent 5px),
+        linear-gradient(90deg, #0c1017 10px, transparent 10px),
+        linear-gradient(#0c1017 25%, #090c12 25%, #090c12 50%, transparent 50%, transparent 75%, #10151f 75%, #10151f);
+      background-size: 20px 20px;
+      background-position: 0 0, 10px 0, 10px -10px, 0 10px, 0 0, 0 0;
+    }
+
+    .titanium-gradient {
+      background: linear-gradient(135deg, #e0f7ff 0%, #38bdf8 42%, #00b4ff 100%);
+      box-shadow: 0 4px 18px -2px rgba(0, 198, 255, 0.45);
+    }
+    .titanium-gradient:active { transform: scale(0.98); }
+
+    .chrome-gradient {
+      background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 55%, #94a3b8 100%);
+    }
+
+    .glass-card {
+      background: rgba(11, 16, 26, 0.94);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(0, 198, 255, 0.28);
+      box-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.85), inset 0 1px 0 0 rgba(125, 211, 252, 0.14);
+    }
+
+    input, select, button { min-height: 46px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #areaCetakStruk, #areaCetakStruk * { visibility: visible; }
+      #areaCetakStruk {
+        position: fixed; left: 0; top: 0; width: 100%;
+        background: #fff !important; color: #000 !important;
+        border: none !important; padding: 12px !important; font-size: 13px !important;
+      }
+    }
+  </style>
+</head>
+<body class="carbon-bg text-slate-100 min-h-screen pb-10">
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="fixed top-4 inset-x-3 sm:inset-x-auto sm:right-4 z-50 flex flex-col items-center sm:items-end gap-2 pointer-events-none"></div>
+
+  <!-- Modal Hubungkan ke Aplikasi Utama -->
+  <div id="syncModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-[#0b101b] border border-cyan-500/40 rounded-3xl shadow-2xl max-w-lg w-full p-5 space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-white">Koneksi ke Aplikasi Utama</h3>
+          <p class="text-xs text-cyan-300 mt-0.5">Samakan stok &amp; kirim transaksi kasir ke rekap utama</p>
+        </div>
+        <button onclick="tutupModalSync()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold min-h-0">Tutup</button>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-slate-950 border border-cyan-500/30 space-y-1.5 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-cyan-300">Status Sinkronisasi:</span>
+          <span id="syncPillStatus" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">TERHUBUNG LOKAL</span>
+        </div>
+        <p id="syncDetailText" class="text-slate-300 leading-relaxed">
+          Jika dibuka di HP/Laptop yang sama dengan aplikasi utama, stok barang dan transaksi otomatis terhubung langsung tanpa pengaturan tambahan.
+        </p>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2.5">
+        <p class="text-xs font-extrabold text-white">1. Koneksi Otomatis Antar Perangkat (Real-Time Gratis)</p>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Kode Ruang Toko (Harus sama dengan Aplikasi Utama)</label>
+          <input type="text" id="inputSyncRoom" value="titaniumbolt26-utama" placeholder="titaniumbolt26-utama"
+            class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs font-mono-code" />
+        </div>
+        <details class="rounded-xl bg-slate-900/80 border border-slate-800 p-2.5 text-xs">
+          <summary class="cursor-pointer font-semibold text-slate-300 select-none">Konfigurasi Server Pribadi (Opsional / Auto dari Link Pairing)</summary>
+          <textarea id="inputSyncCfg" rows="2" placeholder='{"apiKey":"...","projectId":"..."}'
+            class="w-full mt-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-mono-code"></textarea>
+        </details>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" onclick="simpanKonfigSync()" class="py-2.5 px-3 rounded-xl titanium-gradient text-slate-950 text-xs font-extrabold">Simpan &amp; Hubungkan</button>
+          <button type="button" onclick="salinLinkPairingKasir()" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-bold">Salin Link Pairing</button>
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2.5">
+        <p class="text-xs font-extrabold text-white">2. Sinkronisasi Cepat Offline (WhatsApp / File .json)</p>
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          Kirim hasil penjualan kasir hari ini ke aplikasi utama lewat WhatsApp, atau ambil daftar barang terbaru dari aplikasi utama.
+        </p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="kirimSetoranKasirWA()" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">Kirim ke Aplikasi Utama (WA)</button>
+          <label class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-500/30 text-cyan-300 text-xs font-bold text-center flex items-center justify-center cursor-pointer">
+            Muat Stok / Data (.json)
+            <input type="file" accept=".json" class="hidden" onchange="muatDataDariUtama(event)" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Struk & Riwayat Hari Ini -->
+  <div id="strukModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-[#0b101b] border border-cyan-500/40 rounded-3xl shadow-2xl max-w-md w-full p-5 space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <h3 class="text-base font-bold text-white">Struk Penjualan Kasir</h3>
+        <button onclick="tutupModalStruk()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold min-h-0">Tutup</button>
+      </div>
+      <pre id="areaCetakStruk" class="p-4 rounded-2xl bg-[#fffef7] text-slate-900 border border-dashed border-slate-400 font-mono-code text-xs whitespace-pre-wrap leading-relaxed max-h-80 overflow-y-auto">Belum ada transaksi.</pre>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="window.print()" class="py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-extrabold">Cetak Struk</button>
+        <button type="button" onclick="kirimStrukWA()" class="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">Kirim WA Pembeli</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER COMPACT -->
+  <header class="sticky top-0 z-30 bg-[#070b14]/95 backdrop-blur-md border-b border-cyan-500/30 px-3.5 py-2.5">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-slate-950 border-2 border-cyan-400 flex items-center justify-center shadow-[0_0_14px_rgba(0,212,255,0.4)] shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 48 48" fill="none">
+            <polygon points="24,4 41,14 41,34 24,44 7,34 7,14" fill="#00c8ff" stroke="#e0f7ff" stroke-width="2.5"/>
+            <polygon points="24,11 35,17.5 35,30.5 24,37 13,30.5 13,17.5" fill="#070b14"/>
+            <path d="M26 14L19 25H24L22 34L29 23H24L26 14Z" fill="#e0f7ff"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-racing font-black italic text-sm sm:text-base text-cyan-300 tracking-wider">TITANIUMBOLT 26</h1>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-cyan-400/15 text-cyan-300 border border-cyan-400/40">KASIR POS</span>
+          </div>
+          <p class="text-[11px] text-slate-400">Mode Kasir Cepat &bull; Terhubung ke Aplikasi Utama</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a href="index.html" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 min-h-0">
+          Menu Utama
+        </a>
+        <button type="button" onclick="bukaModalSync()" class="px-3 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-xs font-bold text-cyan-300 min-h-0 flex items-center gap-1.5">
+          <span id="headerSyncDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="headerSyncLabel">Terhubung Utama</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- AREA KERJA KASIR CEPAT -->
+  <main class="max-w-5xl mx-auto px-3.5 pt-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+    <div class="lg:col-span-7 space-y-4">
+      <div class="grid grid-cols-2 gap-3">
+        <div class="glass-card rounded-2xl p-3.5">
+          <p class="text-[11px] font-semibold text-slate-400">Penjualan Kasir Hari Ini</p>
+          <p id="omzetHariIniText" class="text-lg sm:text-xl font-extrabold text-cyan-300 mt-0.5">Rp 0</p>
+        </div>
+        <div class="glass-card rounded-2xl p-3.5">
+          <p class="text-[11px] font-semibold text-slate-400">Transaksi Hari Ini</p>
+          <p id="jumlahTrxHariIniText" class="text-lg sm:text-xl font-extrabold text-white mt-0.5">0 Struk</p>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-3xl p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-white">Pilih Barang (Ketuk untuk Tambah)</h2>
+            <p class="text-[11px] text-slate-400">Stok otomatis tersinkron dengan Master Barang utama</p>
+          </div>
+          <input type="text" id="cariProdukKasir" oninput="renderKatalogProduk()" placeholder="Cari ukuran / SKU / nama..."
+            class="w-full sm:w-56 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white min-h-0 focus:outline-none focus:border-cyan-400" />
+        </div>
+
+        <div id="gridProdukKasir" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[380px] overflow-y-auto pr-0.5"></div>
+      </div>
+
+      <div class="glass-card rounded-3xl p-4 space-y-2.5">
+        <h3 class="text-sm font-extrabold text-white">+ Tambah Jasa / Pasang Baut</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <div class="sm:col-span-6">
+            <input type="text" id="inputNamaJasa" placeholder="Contoh: Jasa Pasang Baut / Bubut"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs" />
+          </div>
+          <div class="sm:col-span-3">
+            <input type="number" inputmode="numeric" id="inputHargaJasa" value="15000" min="0"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-bold" />
+          </div>
+          <div class="sm:col-span-3">
+            <button type="button" onclick="tambahJasaKeKeranjang()" class="w-full py-2.5 px-3 rounded-xl chrome-gradient text-slate-950 text-xs font-extrabold">+ Jasa</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-3xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Transaksi Terakhir</h3>
+          <span class="text-[11px] text-slate-400">Ketuk Struk untuk cetak/kirim WA</span>
+        </div>
+        <div id="listRiwayatSingkat" class="space-y-2 max-h-60 overflow-y-auto"></div>
+      </div>
+    </div>
+
+    <div class="lg:col-span-5">
+      <div class="glass-card rounded-3xl p-4 sm:p-5 space-y-3.5 sticky top-20 border-cyan-400/40">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+          <h2 class="text-base font-extrabold text-white">Keranjang Pembeli</h2>
+          <button type="button" onclick="kosongkanKeranjang()" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 text-xs font-bold min-h-0">Reset</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Nama Pembeli</label>
+            <input type="text" id="kasirPembeli" placeholder="Umum" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs min-h-0 h-10" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">No. WA (Struk)</label>
+            <input type="tel" id="kasirWA" placeholder="0812xxxx" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs min-h-0 h-10" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-2xl border border-slate-800">
+          <button type="button" id="btnModeOffline" onclick="setModeTransaksi('offline')" class="py-2 rounded-xl text-xs font-extrabold titanium-gradient text-slate-950 min-h-0">Kasir Offline (Tunai)</button>
+          <button type="button" id="btnModeOnline" onclick="setModeTransaksi('online')" class="py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white min-h-0">Order Online (Marketplace)</button>
+        </div>
+
+        <div id="panelInputOnline" class="hidden p-3 rounded-2xl bg-slate-950/90 border border-cyan-500/35 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold text-cyan-300">Detail Pesanan Online</span>
+            <span class="text-[10px] text-amber-300 font-semibold">Otomatis Masuk Piutang Utama</span>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Order ID / No. Pesanan <span class="text-rose-400">*</span></label>
+            <input type="text" id="onlineOrderIdInput" placeholder="Contoh: 587731635507005011"
+              class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-cyan-500/40 text-cyan-300 font-mono-code text-xs min-h-0 h-10" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Jasa Kirim / Kurir</label>
+              <input type="text" id="onlineKurirInput" placeholder="J&T / SPX / JNE"
+                class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs min-h-0 h-10" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Nomor Resi (Opsional)</label>
+              <input type="text" id="onlineResiInput" placeholder="Nomor Resi"
+                class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-amber-300 font-mono-code text-xs min-h-0 h-10" />
+            </div>
+          </div>
+        </div>
+
+        <div id="keranjangList" class="space-y-2 max-h-64 overflow-y-auto"></div>
+
+        <div class="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-400">Subtotal</span>
+            <span id="kasirSubtotalText" class="font-bold text-slate-200">Rp 0</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span id="labelDiskonPotongan" class="text-slate-400">Potongan / Diskon (Rp)</span>
+            <input type="number" inputmode="numeric" id="kasirDiskon" value="0" min="0" oninput="renderKeranjang()"
+              class="w-32 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-rose-400 font-bold text-xs text-right min-h-0 h-9" />
+          </div>
+          <div class="border-t border-slate-800 pt-2 flex items-center justify-between">
+            <span id="labelTotalAkhir" class="text-xs font-bold text-slate-300">TOTAL BAYAR</span>
+            <span id="kasirTotalBayarText" class="text-xl font-extrabold text-cyan-300">Rp 0</span>
+          </div>
+
+          <div id="panelKembalianTunai" class="pt-1 border-t border-slate-800/80 space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="text-slate-400">Uang Tunai Diterima</span>
+              <input type="number" inputmode="numeric" id="kasirUangTunai" placeholder="0" oninput="hitungKembalian()"
+                class="w-32 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-cyan-500/30 text-white font-bold text-xs text-right min-h-0 h-9" />
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400">Kembalian</span>
+              <span id="kasirKembalianText" class="font-extrabold text-emerald-400">Rp 0</span>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" id="btnSimpanUtama" onclick="simpanTransaksiKasir()" class="w-full py-4 rounded-2xl titanium-gradient text-slate-950 text-sm font-extrabold shadow-lg">
+          SELESAI &amp; SIMPAN TRANSAKSI
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    const TOKO = {
+      nama: "Titaniumbolt 26",
+      telp: "085229559904",
+      alamat: "Desa serang RT05/03, Kec.Karangreja, Kab.Purbalingga, Jawa tengah"
+    };
+
+    const STORAGE_KEY = "TITANIUMBOLT26_PERMANENT_DB_V3";
+
+    let db = {
+      modalAwal: 1000000,
+      masterBarang: [
+        { id: "B1", sku: "Discx25", nama: "Baut Disc/piringan Titanium yamaha,honda Uk M8x25", modal: 12000, jual: 21500, stok: 100 },
+        { id: "B2", sku: "SHOK-MATIC", nama: "Baut Shok belakang Titanium All matic(Isi 1 pcs)", modal: 22000, jual: 39187, stok: 50 },
+        { id: "B3", sku: "KALIPER-BIG", nama: "Baut kaliper Titanium All matic hond M8X25BIG", modal: 33000, jual: 57855, stok: 40 },
+        { id: "B4", sku: "GARDAN-VARIO", nama: "Satu set baut gardan titanium vario 125/150(Isi3 pcs)", modal: 58000, jual: 98867, stok: 30 },
+        { id: "B5", sku: "COVER-KNALPOT", nama: "Baut cover nalpot Titanium universal(isi2)", modal: 22000, jual: 39052, stok: 40 },
+        { id: "B6", sku: "TABUNG-REM", nama: "Baut tabung minyak rem standar titanium universal (Isi 2pcs)", modal: 24000, jual: 42830, stok: 30 },
+        { id: "B7", sku: "CVT-VARIO", nama: "Baut Cvt titanium 1 set Vario125/150,Pcx Cbu (isi11)", modal: 165000, jual: 269747, stok: 15 },
+        { id: "B8", sku: "M6X15-BIG", nama: "Baut Titanium Original Grade 5 M6 x 15 mm Big Head", modal: 9500, jual: 16727, stok: 80 }
+      ],
+      kasir: [],
+      onlineOrders: [],
+      pengeluaran: [],
+      belanjaStok: [],
+      tutupanKasir: [],
+      _updatedAt: Date.now()
+    };
+
+    let keranjang = [];
+    let strukAktif = "";
+    let waAktif = "";
+    let modeTransaksi = "offline";
+
+    function setModeTransaksi(mode) {
+      modeTransaksi = mode === "online" ? "online" : "offline";
+      const btnOff = document.getElementById("btnModeOffline");
+      const btnOn = document.getElementById("btnModeOnline");
+      const panelOn = document.getElementById("panelInputOnline");
+      const panelTunai = document.getElementById("panelKembalianTunai");
+      const lblDiskon = document.getElementById("labelDiskonPotongan");
+      const lblTotal = document.getElementById("labelTotalAkhir");
+      const btnSimpan = document.getElementById("btnSimpanUtama");
+
+      if (modeTransaksi === "online") {
+        btnOn.className = "py-2 rounded-xl text-xs font-extrabold titanium-gradient text-slate-950 min-h-0";
+        btnOff.className = "py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white min-h-0";
+        panelOn.classList.remove("hidden");
+        panelTunai.classList.add("hidden");
+        lblDiskon.textContent = "Potongan Pajak / Admin / Iklan (Rp)";
+        lblTotal.textContent = "ESTIMASI PIUTANG ONLINE";
+        btnSimpan.textContent = "SIMPAN ORDER ONLINE KE UTAMA";
+      } else {
+        btnOff.className = "py-2 rounded-xl text-xs font-extrabold titanium-gradient text-slate-950 min-h-0";
+        btnOn.className = "py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white min-h-0";
+        panelOn.classList.add("hidden");
+        panelTunai.classList.remove("hidden");
+        lblDiskon.textContent = "Potongan / Diskon (Rp)";
+        lblTotal.textContent = "TOTAL BAYAR";
+        btnSimpan.textContent = "SELESAI & SIMPAN TRANSAKSI";
+      }
+    }
+
+    function rupiah(n) {
+      return "Rp " + Math.round(Number(n || 0)).toLocaleString("id-ID");
+    }
+
+    function todayISO() {
+      const d = new Date();
+      const off = d.getTimezoneOffset();
+      return new Date(d.getTime() - off * 60000).toISOString().slice(0, 10);
+    }
+
+    function showToast(msg, type = "success") {
+      const container = document.getElementById("toastContainer");
+      if (!container) return;
+      const el = document.createElement("div");
+      const colors =
+        type === "error"
+          ? "bg-rose-950/95 border-rose-500 text-rose-200"
+          : type === "info"
+          ? "bg-slate-900/95 border-cyan-400 text-cyan-200"
+          : "bg-emerald-950/95 border-emerald-500 text-emerald-200";
+      el.className = `px-4 py-3 rounded-2xl border shadow-xl text-xs font-semibold ${colors} transition-all`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        setTimeout(() => el.remove(), 250);
+      }, 2600);
+    }
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          db = Object.assign(db, parsed);
+        }
+      } catch (e) {}
+    }
+
+    function saveDB() {
+      db._updatedAt = Date.now();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      } catch (e) {
+        showToast("Gagal menyimpan ke memori perangkat.", "error");
+      }
+      if (typeof window.__pushCloudDB === "function") {
+        window.__pushCloudDB(db);
+      }
+      renderSemua();
+    }
+
+    function mergeDatabases(localData, incomingData) {
+      const mergeById = (arr1 = [], arr2 = [], keyField = "id") => {
+        const map = new Map();
+        arr1.forEach(item => {
+          if (item && item[keyField] !== undefined) map.set(String(item[keyField]), item);
+        });
+        arr2.forEach(item => {
+          if (item && item[keyField] !== undefined) {
+            const k = String(item[keyField]);
+            if (!map.has(k)) {
+              map.set(k, item);
+            } else {
+              const existing = map.get(k);
+              if (Number(item._updatedAt || 0) >= Number(existing._updatedAt || 0)) {
+                map.set(k, { ...existing, ...item });
+              }
+            }
+          }
+        });
+        return Array.from(map.values());
+      };
+
+      const isIncomingNewer = Number(incomingData._updatedAt || 0) >= Number(localData._updatedAt || 0);
+      return {
+        modalAwal: isIncomingNewer && incomingData.modalAwal !== undefined ? Number(incomingData.modalAwal) : Number(localData.modalAwal || 0),
+        masterBarang: isIncomingNewer
+          ? mergeById(localData.masterBarang, incomingData.masterBarang, "id")
+          : mergeById(incomingData.masterBarang, localData.masterBarang, "id"),
+        kasir: mergeById(localData.kasir, incomingData.kasir, "id").sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal))),
+        onlineOrders: mergeById(localData.onlineOrders, incomingData.onlineOrders, "orderId").sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal))),
+        pengeluaran: mergeById(localData.pengeluaran, incomingData.pengeluaran, "id").sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal))),
+        belanjaStok: mergeById(localData.belanjaStok, incomingData.belanjaStok, "id").sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal))),
+        tutupanKasir: mergeById(localData.tutupanKasir, incomingData.tutupanKasir, "id").sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal))),
+        _updatedAt: Math.max(Number(localData._updatedAt || 0), Number(incomingData._updatedAt || 0), Date.now())
+      };
+    }
+
+    function renderKatalogProduk() {
+      const grid = document.getElementById("gridProdukKasir");
+      if (!grid) return;
+      const q = (document.getElementById("cariProdukKasir")?.value || "").trim().toLowerCase();
+      const filtered = q
+        ? (db.masterBarang || []).filter(b =>
+            String(b.sku || "").toLowerCase().includes(q) ||
+            String(b.nama || "").toLowerCase().includes(q)
+          )
+        : (db.masterBarang || []);
+
+      grid.innerHTML = filtered.length
+        ? filtered
+            .map(b => {
+              const stok = Number(b.stok || 0);
+              const habis = stok <= 0;
+              const tipis = stok > 0 && stok <= 5;
+              const stokBadge = habis
+                ? `<span class="px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[10px] font-bold">Habis</span>`
+                : tipis
+                ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold">Sisa ${stok}</span>`
+                : `<span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[10px] font-semibold">Stok ${stok}</span>`;
+
+              return `<button type="button" onclick="tambahKeKeranjang('${b.id}')" ${habis ? "disabled" : ""}
+                class="text-left p-3 rounded-2xl bg-slate-950/90 hover:bg-slate-900 border ${habis ? "border-slate-800 opacity-50 cursor-not-allowed" : "border-slate-800 hover:border-cyan-400/50 active:scale-[0.98]"} transition flex flex-col justify-between gap-2 min-h-0">
+                <div class="flex items-start justify-between gap-2 w-full">
+                  <span class="font-mono-code text-[10px] text-cyan-400 font-bold">${b.sku}</span>
+                  ${stokBadge}
+                </div>
+                <p class="text-xs font-bold text-white line-clamp-2 leading-snug">${b.nama}</p>
+                <p class="text-sm font-extrabold text-cyan-300">${rupiah(b.jual)}</p>
+              </button>`;
+            })
+            .join("")
+        : `<p class="col-span-full text-xs text-slate-500 text-center py-6">Barang tidak ditemukan.</p>`;
+    }
+
+    function tambahKeKeranjang(barangId) {
+      const brg = (db.masterBarang || []).find(b => b.id === barangId);
+      if (!brg) return;
+      const stok = Number(brg.stok || 0);
+      if (stok <= 0) return showToast(`Stok ${brg.nama} habis!`, "error");
+
+      const existing = keranjang.find(it => it.tipe === "barang" && it.barangId === brg.id);
+      if (existing) {
+        if (existing.qty + 1 > stok) {
+          return showToast(`Stok maksimal ${brg.nama} hanya ${stok} pcs!`, "error");
+        }
+        existing.qty += 1;
+      } else {
+        keranjang.push({
+          tipe: "barang",
+          barangId: brg.id,
+          nama: brg.nama,
+          harga: Number(brg.jual || 0),
+          modal: Number(brg.modal || 0),
+          qty: 1
+        });
+      }
+      renderKeranjang();
+    }
+
+    function tambahJasaKeKeranjang() {
+      const nama = (document.getElementById("inputNamaJasa")?.value || "").trim();
+      const harga = Math.max(0, Number(document.getElementById("inputHargaJasa")?.value || 0));
+      if (!nama) return showToast("Masukkan nama jasa terlebih dahulu.", "error");
+
+      keranjang.push({
+        tipe: "jasa",
+        barangId: null,
+        nama,
+        harga,
+        modal: 0,
+        qty: 1
+      });
+      if (document.getElementById("inputNamaJasa")) document.getElementById("inputNamaJasa").value = "";
+      renderKeranjang();
+      showToast(`Jasa "${nama}" ditambahkan.`);
+    }
+
+    function ubahQtyKeranjang(idx, delta) {
+      const item = keranjang[idx];
+      if (!item) return;
+      const nextQty = Number(item.qty || 1) + delta;
+      if (nextQty <= 0) {
+        keranjang.splice(idx, 1);
+      } else {
+        if (item.tipe === "barang" && item.barangId) {
+          const brg = (db.masterBarang || []).find(b => b.id === item.barangId);
+          if (brg && nextQty > Number(brg.stok || 0)) {
+            return showToast(`Stok tersisa ${brg.stok} pcs.`, "error");
+          }
+        }
+        item.qty = nextQty;
+      }
+      renderKeranjang();
+    }
+
+    function kosongkanKeranjang() {
+      keranjang = [];
+      if (document.getElementById("kasirDiskon")) document.getElementById("kasirDiskon").value = 0;
+      if (document.getElementById("kasirUangTunai")) document.getElementById("kasirUangTunai").value = "";
+      renderKeranjang();
+    }
+
+    function renderKeranjang() {
+      const listEl = document.getElementById("keranjangList");
+      const subEl = document.getElementById("kasirSubtotalText");
+      const totEl = document.getElementById("kasirTotalBayarText");
+      if (!listEl) return;
+
+      const diskon = Math.max(0, Number(document.getElementById("kasirDiskon")?.value || 0));
+      let subtotal = 0;
+
+      if (!keranjang.length) {
+        listEl.innerHTML = `<div class="p-4 rounded-2xl bg-slate-950/70 border border-dashed border-slate-800 text-center text-xs text-slate-500">Keranjang kosong. Ketuk barang di samping untuk menambah.</div>`;
+      } else {
+        listEl.innerHTML = keranjang
+          .map((it, idx) => {
+            const lineTotal = Number(it.harga || 0) * Number(it.qty || 1);
+            subtotal += lineTotal;
+            return `<div class="p-2.5 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white truncate">${it.nama}</p>
+                <p class="text-[11px] text-cyan-300 font-semibold">${rupiah(it.harga)} &times; ${it.qty} = ${rupiah(lineTotal)}</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="ubahQtyKeranjang(${idx}, -1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-extrabold text-xs min-h-0 flex items-center justify-center">-</button>
+                <span class="w-6 text-center text-xs font-bold text-white">${it.qty}</span>
+                <button type="button" onclick="ubahQtyKeranjang(${idx}, 1)" class="w-7 h-7 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 font-extrabold text-xs min-h-0 flex items-center justify-center">+</button>
+              </div>
+            </div>`;
+          })
+          .join("");
+      }
+
+      const totalBayar = Math.max(0, subtotal - diskon);
+      if (subEl) subEl.textContent = rupiah(subtotal);
+      if (totEl) totEl.textContent = rupiah(totalBayar);
+      hitungKembalian();
+    }
+
+    function hitungKembalian() {
+      const diskon = Math.max(0, Number(document.getElementById("kasirDiskon")?.value || 0));
+      const subtotal = keranjang.reduce((s, it) => s + Number(it.harga || 0) * Number(it.qty || 1), 0);
+      const totalBayar = Math.max(0, subtotal - diskon);
+      const tunai = Math.max(0, Number(document.getElementById("kasirUangTunai")?.value || 0));
+      const kembaliEl = document.getElementById("kasirKembalianText");
+      if (!kembaliEl) return;
+
+      if (!tunai) {
+        kembaliEl.textContent = "Rp 0";
+        kembaliEl.className = "font-extrabold text-slate-400";
+        return;
+      }
+      const selisih = tunai - totalBayar;
+      if (selisih >= 0) {
+        kembaliEl.textContent = rupiah(selisih);
+        kembaliEl.className = "font-extrabold text-emerald-400";
+      } else {
+        kembaliEl.textContent = `Kurang ${rupiah(Math.abs(selisih))}`;
+        kembaliEl.className = "font-extrabold text-rose-400";
+      }
+    }
+
+    function formatStruk(t) {
+      const garis = "====================================";
+      const lines = [
+        TOKO.nama.toUpperCase(),
+        TOKO.alamat,
+        `Telp/WA: ${TOKO.telp}`,
+        garis,
+        `No. Struk : ${t.id}`,
+        `Tanggal   : ${t.tanggal}`,
+        `Pembeli   : ${t.pembeli || "Umum"}`,
+        garis
+      ];
+      (t.items || []).forEach(it => {
+        const sub = Number(it.harga || 0) * Number(it.qty || 1);
+        lines.push(`${it.nama}`);
+        lines.push(`  ${it.qty} x ${rupiah(it.harga)} = ${rupiah(sub)}`);
+      });
+      lines.push(garis);
+      lines.push(`Subtotal   : ${rupiah(t.subtotal)}`);
+      if (Number(t.diskon || 0) > 0) lines.push(`Diskon     : -${rupiah(t.diskon)}`);
+      lines.push(`TOTAL BAYAR: ${rupiah(t.totalBayar)}`);
+      lines.push(garis);
+      lines.push("Terima kasih sudah berbelanja di");
+      lines.push("TITANIUMBOLT 26!");
+      return lines.join("\n");
+    }
+
+    function lihatStrukIdx(idx) {
+      const trx = db.kasir[idx];
+      if (!trx) return;
+      strukAktif = formatStruk(trx);
+      waAktif = trx.waPembeli || "";
+      document.getElementById("areaCetakStruk").textContent = strukAktif;
+      const m = document.getElementById("strukModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function tutupModalStruk() {
+      const m = document.getElementById("strukModal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    function kirimStrukWA() {
+      if (!strukAktif) return showToast("Belum ada struk aktif.", "error");
+      let phone = String(waAktif || "").replace(/\D/g, "");
+      if (phone.startsWith("0")) phone = "62" + phone.slice(1);
+      const url = phone
+        ? `https://wa.me/${phone}?text=${encodeURIComponent(strukAktif)}`
+        : `https://wa.me/?text=${encodeURIComponent(strukAktif)}`;
+      window.open(url, "_blank");
+    }
+
+    function simpanTransaksiKasir() {
+      if (!keranjang.length) {
+        return showToast("Pilih barang atau jasa terlebih dahulu!", "error");
+      }
+
+      const tanggal = todayISO();
+      const pembeli = (document.getElementById("kasirPembeli")?.value || "").trim() || "Umum";
+      const waPembeli = (document.getElementById("kasirWA")?.value || "").trim();
+      const diskon = Math.max(0, Number(document.getElementById("kasirDiskon")?.value || 0));
+
+      if (modeTransaksi === "online") {
+        const orderId = (document.getElementById("onlineOrderIdInput")?.value || "").trim();
+        const jasaKirim = (document.getElementById("onlineKurirInput")?.value || "").trim();
+        const noResi = (document.getElementById("onlineResiInput")?.value || "").trim();
+
+        if (!orderId) {
+          return showToast("Masukkan Order ID / No. Pesanan online terlebih dahulu!", "error");
+        }
+        if (db.onlineOrders.some(o => String(o.orderId) === orderId)) {
+          return showToast(`Order ID ${orderId} sudah ada di daftar!`, "error");
+        }
+
+        let subtotal = 0;
+        let totalModal = 0;
+        let totalQty = 0;
+        const namaProdukList = [];
+
+        keranjang.forEach(it => {
+          const q = Number(it.qty || 1);
+          subtotal += Number(it.harga || 0) * q;
+          totalModal += Number(it.modal || 0) * q;
+          totalQty += q;
+          namaProdukList.push(q > 1 ? `${it.nama} (${q}x)` : it.nama);
+          if (it.tipe === "barang" && it.barangId) {
+            const brg = db.masterBarang.find(b => b.id === it.barangId);
+            if (brg) {
+              brg.stok = Math.max(0, Number(brg.stok || 0) - q);
+            }
+          }
+        });
+
+        const uangMasuk = Math.max(0, subtotal - diskon);
+        const modalUnitRata = totalQty > 0 ? Math.round(totalModal / totalQty) : 0;
+
+        db.onlineOrders.unshift({
+          orderId,
+          tanggal,
+          produk: namaProdukList.join(", "),
+          qty: totalQty,
+          retQty: 0,
+          modalUnit: modalUnitRata,
+          kotor: subtotal,
+          potongan: diskon,
+          uangMasuk,
+          piutang: uangMasuk,
+          status: "Perlu dikirim - Menunggu pengiriman",
+          selesai: false,
+          batal: false,
+          jasaKirim,
+          noResi,
+          _updatedAt: Date.now()
+        });
+
+        keranjang = [];
+        document.getElementById("onlineOrderIdInput").value = "";
+        document.getElementById("onlineKurirInput").value = "";
+        document.getElementById("onlineResiInput").value = "";
+        document.getElementById("kasirPembeli").value = "";
+        document.getElementById("kasirWA").value = "";
+        document.getElementById("kasirDiskon").value = 0;
+
+        saveDB();
+        showToast(`Order Online ${orderId} tersimpan & otomatis masuk Piutang Aplikasi Utama!`);
+        return;
+      }
+
+      let subtotal = 0;
+      let totalModal = 0;
+
+      keranjang.forEach(it => {
+        const q = Number(it.qty || 1);
+        subtotal += Number(it.harga || 0) * q;
+        totalModal += Number(it.modal || 0) * q;
+        if (it.tipe === "barang" && it.barangId) {
+          const brg = db.masterBarang.find(b => b.id === it.barangId);
+          if (brg) {
+            brg.stok = Math.max(0, Number(brg.stok || 0) - q);
+          }
+        }
+      });
+
+      const totalBayar = Math.max(0, subtotal - diskon);
+      const laba = totalBayar - totalModal;
+
+      const trx = {
+        id: "KSR-" + Date.now(),
+        tanggal,
+        pembeli,
+        waPembeli,
+        items: keranjang.map(x => ({ ...x })),
+        subtotal,
+        diskon,
+        totalBayar,
+        totalModal,
+        laba,
+        _updatedAt: Date.now()
+      };
+
+      db.kasir.unshift(trx);
+      keranjang = [];
+      document.getElementById("kasirPembeli").value = "";
+      document.getElementById("kasirWA").value = "";
+      document.getElementById("kasirDiskon").value = 0;
+      if (document.getElementById("kasirUangTunai")) document.getElementById("kasirUangTunai").value = "";
+
+      saveDB();
+      lihatStrukIdx(0);
+      showToast(`Transaksi ${trx.id} berhasil disimpan!`);
+    }
+
+    function renderSemua() {
+      const tgl = todayISO();
+      const kasirHariIni = (db.kasir || []).filter(t => t.tanggal === tgl);
+      const omzetHariIni = kasirHariIni.reduce((s, t) => s + Number(t.totalBayar || 0), 0);
+
+      const omzetEl = document.getElementById("omzetHariIniText");
+      const jmlEl = document.getElementById("jumlahTrxHariIniText");
+      if (omzetEl) omzetEl.textContent = rupiah(omzetHariIni);
+      if (jmlEl) jmlEl.textContent = `${kasirHariIni.length} Struk`;
+
+      renderKatalogProduk();
+      renderKeranjang();
+
+      const listRiwayat = document.getElementById("listRiwayatSingkat");
+      if (listRiwayat) {
+        const recent = (db.kasir || []).slice(0, 15);
+        listRiwayat.innerHTML = recent.length
+          ? recent
+              .map(
+                (t, idx) => `<div class="p-3 rounded-2xl bg-slate-950/90 border border-slate-800 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="font-mono-code text-[11px] text-cyan-300 font-bold">${t.id}</span>
+                    <span class="text-[10px] text-slate-400">${t.tanggal}</span>
+                  </div>
+                  <p class="text-xs font-semibold text-white truncate mt-0.5">${t.pembeli || "Umum"} &bull; ${(t.items || []).length} item</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-xs font-extrabold text-emerald-400">${rupiah(t.totalBayar)}</span>
+                  <button type="button" onclick="lihatStrukIdx(${idx})" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-bold min-h-0">Struk</button>
+                </div>
+              </div>`
+              )
+              .join("")
+          : `<p class="text-xs text-slate-500 text-center py-4">Belum ada transaksi kasir tercatat.</p>`;
+      }
+    }
+
+    function bukaModalSync() {
+      const savedRoom = localStorage.getItem("TITANIUMBOLT26_CLOUD_ROOM") || "titaniumbolt26-utama";
+      const savedCfg = localStorage.getItem("TITANIUMBOLT26_CLOUD_CFG") || "";
+      const rInp = document.getElementById("inputSyncRoom");
+      const cInp = document.getElementById("inputSyncCfg");
+      if (rInp) rInp.value = savedRoom;
+      if (cInp) cInp.value = savedCfg;
+      const m = document.getElementById("syncModal");
+      if (m) {
+        m.classList.remove("hidden");
+        m.classList.add("flex");
+      }
+    }
+
+    function tutupModalSync() {
+      const m = document.getElementById("syncModal");
+      if (m) {
+        m.classList.add("hidden");
+        m.classList.remove("flex");
+      }
+    }
+
+    function simpanKonfigSync() {
+      const room = (document.getElementById("inputSyncRoom")?.value || "titaniumbolt26-utama").trim();
+      const cfgText = (document.getElementById("inputSyncCfg")?.value || "").trim();
+      localStorage.setItem("TITANIUMBOLT26_CLOUD_ROOM", room);
+      if (cfgText) {
+        try {
+          JSON.parse(cfgText);
+          localStorage.setItem("TITANIUMBOLT26_CLOUD_CFG", cfgText);
+        } catch (e) {
+          return showToast("Format JSON konfigurasi tidak valid.", "error");
+        }
+      }
+      tutupModalSync();
+      if (typeof window.__initCloudSync === "function") {
+        window.__initCloudSync(true);
+      }
+      showToast(`Ruang koneksi "${room}" disimpan!`);
+    }
+
+    function salinLinkPairingKasir() {
+      const room = (document.getElementById("inputSyncRoom")?.value || localStorage.getItem("TITANIUMBOLT26_CLOUD_ROOM") || "titaniumbolt26-utama").trim();
+      const cfg = (document.getElementById("inputSyncCfg")?.value || localStorage.getItem("TITANIUMBOLT26_CLOUD_CFG") || "").trim();
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set("room", room);
+        if (cfg) {
+          url.searchParams.set("cfg", btoa(unescape(encodeURIComponent(cfg))));
+        }
+        const pairUrl = url.toString();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(pairUrl);
+          showToast("Link Pairing disalin! Buka link ini di Aplikasi Utama / perangkat lain.");
+        } else {
+          prompt("Salin link pairing berikut:", pairUrl);
+        }
+      } catch (e) {
+        showToast("Samakan Kode Ruang '" + room + "' di Aplikasi Utama.", "info");
+      }
+    }
+
+    function kirimSetoranKasirWA() {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `Setoran_Kasir_Titaniumbolt26_${todayISO()}.json`;
+      a.click();
+
+      const tgl = todayISO();
+      const trxHariIni = (db.kasir || []).filter(t => t.tanggal === tgl);
+      const totalHariIni = trxHariIni.reduce((s, t) => s + Number(t.totalBayar || 0), 0);
+      const pesan = [
+        `*SETORAN KASIR TITANIUMBOLT 26* (${tgl})`,
+        `• Jumlah Struk Hari Ini: ${trxHariIni.length} transaksi`,
+        `• Total Omzet Kasir: ${rupiah(totalHariIni)}`,
+        `• Total Order Online: ${(db.onlineOrders || []).length} order`,
+        ``,
+        `File JSON setoran sudah diunduh. Kirim file tersebut ke perangkat Aplikasi Utama lalu pilih Hubungkan Perangkat -> Gabungkan File (.json).`
+      ].join("\n");
+      window.open(`https://wa.me/?text=${encodeURIComponent(pesan)}`, "_blank");
+    }
+
+    function muatDataDariUtama(evt) {
+      const file = evt.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed !== "object") throw new Error("Format tidak valid");
+          db = mergeDatabases(db, parsed);
+          saveDB();
+          tutupModalSync();
+          showToast("Stok & data berhasil digabungkan dari Aplikasi Utama!");
+        } catch (err) {
+          showToast("File JSON tidak valid.", "error");
+        } finally {
+          evt.target.value = "";
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function terapkanParameterPairingURL() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const roomParam = params.get("room");
+        const cfgParam = params.get("cfg");
+        let changed = false;
+        if (roomParam) {
+          localStorage.setItem("TITANIUMBOLT26_CLOUD_ROOM", roomParam.trim());
+          changed = true;
+        }
+        if (cfgParam) {
+          const decoded = decodeURIComponent(escape(atob(cfgParam)));
+          JSON.parse(decoded);
+          localStorage.setItem("TITANIUMBOLT26_CLOUD_CFG", decoded);
+          changed = true;
+        }
+        if (changed) {
+          window.history.replaceState({}, document.title, window.location.pathname);
+          setTimeout(() => showToast(`Terhubung otomatis ke ruang "${roomParam}"!`), 500);
+        }
+      } catch (e) {}
+    }
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORAGE_KEY) {
+        loadDB();
+        renderSemua();
+      }
+    });
+
+    window.onload = function () {
+      terapkanParameterPairingURL();
+      loadDB();
+      setModeTransaksi("offline");
+      renderSemua();
+      if (typeof window.__initCloudSync === "function") {
+        window.__initCloudSync(false);
+      }
+    };
+  </script>
+
+  <script type="module">
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    let cloudDb = null;
+    let cloudUser = null;
+    let unsubCloud = null;
+    let isApplyingRemote = false;
+
+    function updateSyncUI(connected, labelText, detailText) {
+      const dot = document.getElementById("headerSyncDot");
+      const lbl = document.getElementById("headerSyncLabel");
+      const pill = document.getElementById("syncPillStatus");
+      const detail = document.getElementById("syncDetailText");
+      if (dot) dot.className = `w-2 h-2 rounded-full ${connected ? "bg-emerald-400" : "bg-cyan-400"}`;
+      if (lbl) lbl.textContent = labelText;
+      if (pill) {
+        pill.textContent = connected ? "TERHUBUNG REAL-TIME" : "TERHUBUNG LOKAL";
+        pill.className = connected
+          ? "px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+          : "px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40";
+      }
+      if (detail) detail.textContent = detailText;
+    }
+
+    function resolveFirebaseConfig() {
+      if (typeof __firebase_config !== "undefined" && __firebase_config) {
+        try { return JSON.parse(__firebase_config); } catch (e) {}
+      }
+      const localCfg = localStorage.getItem("TITANIUMBOLT26_CLOUD_CFG");
+      if (localCfg) {
+        try { return JSON.parse(localCfg); } catch (e) {}
+      }
+      return null;
+    }
+
+    async function initCloudSync(manualTrigger = false) {
+      const cfg = resolveFirebaseConfig();
+      if (!cfg) {
+        updateSyncUI(
+          false,
+          "Terhubung Utama",
+          "Terhubung langsung ke penyimpanan lokal perangkat ini. Untuk sinkron antar HP Kasir dan Laptop Utama secara real-time, masukkan Kode Ruang & konfigurasi server di bawah."
+        );
+        return;
+      }
+
+      try {
+        const app = getApps().length ? getApps()[0] : initializeApp(cfg);
+        const auth = getAuth(app);
+        cloudDb = getFirestore(app);
+
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        cloudUser = auth.currentUser;
+        if (!cloudUser) return;
+
+        const appId = typeof __app_id !== "undefined" ? __app_id : "titaniumbolt26-app";
+        const room = (localStorage.getItem("TITANIUMBOLT26_CLOUD_ROOM") || "titaniumbolt26-utama").replace(/[^a-zA-Z0-9_-]/g, "_");
+        const docRef = doc(cloudDb, "artifacts", appId, "public", "data", "titaniumbolt26_stores", room);
+
+        if (unsubCloud) unsubCloud();
+        unsubCloud = onSnapshot(
+          docRef,
+          (snap) => {
+            updateSyncUI(
+              true,
+              "Sinkron Real-Time",
+              `Terhubung real-time ke ruang "${room}". Semua transaksi kasir & order online otomatis terkirim ke Aplikasi Utama.`
+            );
+            if (!snap.exists()) {
+              window.__pushCloudDB(db, false);
+              return;
+            }
+            const remote = snap.data();
+            const remoteTime = Number(remote._updatedAt || 0);
+            const localTime = Number(db._updatedAt || 0);
+            if (remoteTime > localTime) {
+              isApplyingRemote = true;
+              const safeParseArray = (val, fallback) => {
+                if (Array.isArray(val)) return val;
+                if (typeof val === "string") {
+                  try {
+                    const parsed = JSON.parse(val);
+                    return Array.isArray(parsed) ? parsed : fallback;
+                  } catch (e) {
+                    return fallback;
+                  }
+                }
+                return fallback;
+              };
+
+              const incoming = {
+                modalAwal: Number(remote.modalAwal ?? db.modalAwal ?? 0),
+                masterBarang: safeParseArray(remote.masterBarangJson ?? remote.masterBarang, []),
+                kasir: safeParseArray(remote.kasirJson ?? remote.kasir, []),
+                onlineOrders: safeParseArray(remote.onlineOrdersJson ?? remote.onlineOrders, []),
+                pengeluaran: safeParseArray(remote.pengeluaranJson ?? remote.pengeluaran, []),
+                belanjaStok: safeParseArray(remote.belanjaStokJson ?? remote.belanjaStok, []),
+                tutupanKasir: safeParseArray(remote.tutupanKasirJson ?? remote.tutupanKasir, []),
+                _updatedAt: remoteTime
+              };
+
+              db = mergeDatabases(db, incoming);
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+              renderSemua();
+              isApplyingRemote = false;
+            }
+          },
+          () => {
+            updateSyncUI(false, "Offline (Lokal)", "Koneksi terputus — transaksi tetap tersimpan aman di perangkat ini.");
+          }
+        );
+
+        if (manualTrigger) {
+          await window.__pushCloudDB(db, true);
+        }
+      } catch (err) {
+        updateSyncUI(false, "Terhubung Lokal", "Mode lokal aktif (" + err.message + ").");
+      }
+    }
+
+    window.__pushCloudDB = async function (currentDb, notify = false) {
+      if (isApplyingRemote || !cloudDb || !cloudUser) return;
+      try {
+        const appId = typeof __app_id !== "undefined" ? __app_id : "titaniumbolt26-app";
+        const room = (localStorage.getItem("TITANIUMBOLT26_CLOUD_ROOM") || "titaniumbolt26-utama").replace(/[^a-zA-Z0-9_-]/g, "_");
+        const docRef = doc(cloudDb, "artifacts", appId, "public", "data", "titaniumbolt26_stores", room);
+        await setDoc(docRef, {
+          modalAwal: Number(currentDb.modalAwal || 0),
+          masterBarangJson: JSON.stringify(currentDb.masterBarang || []),
+          kasirJson: JSON.stringify(currentDb.kasir || []),
+          onlineOrdersJson: JSON.stringify(currentDb.onlineOrders || []),
+          pengeluaranJson: JSON.stringify(currentDb.pengeluaran || []),
+          belanjaStokJson: JSON.stringify(currentDb.belanjaStok || []),
+          tutupanKasirJson: JSON.stringify(currentDb.tutupanKasir || []),
+          _updatedAt: Number(currentDb._updatedAt || Date.now()),
+          updatedBy: cloudUser.uid
+        });
+        if (notify) showToast("Data berhasil disinkronkan ke Aplikasi Utama!");
+      } catch (e) {
+        if (notify) showToast("Sedang offline — data tersimpan lokal.", "info");
+      }
+    };
+
+    window.__initCloudSync = initCloudSync;
+  </script>
+</body>
+</html>
